@@ -8,7 +8,7 @@ This is a community tool, not an official warning service. SEPA Floodline is the
 
 1. Create a free GitHub account if you don't have one, then create a new **public** repository (for example `aberfoyle-river`). Public matters, because scheduled runs on public repos are free and unlimited.
 2. Upload everything in this folder to the repository, keeping the folder structure (`.github/workflows/update.yml` must be included, it's what makes it self-running). The easiest way is to drag the unzipped folder onto the "uploading an existing file" link on the empty repo page, or use GitHub Desktop.
-3. In the repo go to **Settings > Pages** and set **Source** to **GitHub Actions**.
+3. In the repo go to **Settings > Pages** and set **Source** to **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**. (GitHub usually does this by itself the first time the workflow publishes.)
 4. Go to the **Actions** tab, pick **Update river data**, and click **Run workflow**. After a minute or so it will show a green tick and a link to the live page, something like `https://<your-username>.github.io/aberfoyle-river/`.
 5. That's it. It will now update itself every 30 minutes. Share the link.
 
@@ -66,7 +66,7 @@ Tides don't reach Aberfoyle: the river there is about 19 m above sea level. SEPA
 - `scripts/update.mjs` fetches everything and writes `docs/data.json`. Run locally with `node scripts/update.mjs` (Node 22 or later, no installs).
 - `scripts/model.mjs` holds the model and tide maths.
 - `docs/index.html` is the page. Plain HTML, CSS and JavaScript, no build step.
-- `.github/workflows/update.yml` runs the update every 30 minutes and publishes the page.
+- `.github/workflows/update.yml` runs the update every 30 minutes and publishes the page by force-pushing `docs/` (with fresh `data.json`) to the `gh-pages` branch, keeping that branch to a single commit.
 - `test/run_fixture.mjs` runs the whole pipeline against made-up data shaped like the real APIs, for testing changes offline.
 
 Data: SEPA (Open Government Licence), Open-Meteo (CC BY 4.0), Met Office, Stirling Council.
