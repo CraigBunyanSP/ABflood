@@ -45,7 +45,7 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 a { color: var(--link); text-decoration-color: rgba(159, 200, 246, 0.4); text-underline-offset: 3px; }
 b, strong { font-weight: 600; }
 .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 22px 20px 56px; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; margin-bottom: 26px; border-bottom: 1px solid var(--hair); }
+header { text-shadow: 0 1px 10px rgba(0,0,0,0.7); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; margin-bottom: 26px; border-bottom: 1px solid var(--hair); }
 .brand { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 500; }
 .brand span { color: var(--text-3); margin-left: 10px; }
 #updated { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
@@ -55,20 +55,38 @@ h3 { font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: 
 .eyebrow { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-3); font-weight: 500; }
 .muted { color: var(--text-2); }
 .small { font-size: 13px; }
-.card { position: relative; border-radius: 22px; padding: 22px; margin-bottom: 18px;
-  background: linear-gradient(140deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.035) 45%, rgba(255,255,255,0.02) 100%), rgba(12,12,14,0.40);
-  border: 1px solid rgba(255,255,255,0.11);
-  -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.04), inset 1px 0 0 rgba(255,255,255,0.05), 0 24px 60px rgba(0,0,0,0.38); }
-.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,0.10), transparent 55%); mix-blend-mode: soft-light; }
+/* Liquid glass. Chromium browsers get real refraction (an SVG displacement
+   map per panel, built in JS below). Others get frosted blur with the same
+   rim lighting. */
+.card { position: relative; border-radius: 26px; padding: 22px; margin-bottom: 18px; isolation: isolate;
+  background: linear-gradient(150deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 40%, rgba(255,255,255,0.015) 70%, rgba(255,255,255,0.05) 100%), rgba(10,10,12,0.42);
+  border: 0;
+  -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255,255,255,0.45),
+    inset 0 -1px 0.5px rgba(255,255,255,0.12),
+    inset 1px 0 0.5px rgba(255,255,255,0.10),
+    inset -1px 0 0.5px rgba(255,255,255,0.06),
+    inset 0 18px 28px -22px rgba(255,255,255,0.22),
+    inset 0 -14px 24px -20px rgba(0,0,0,0.5),
+    0 1px 1px rgba(0,0,0,0.25),
+    0 24px 60px rgba(0,0,0,0.42); }
+/* specular rim: bright where the light catches the top left and bottom right edges */
+.card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none; z-index: 2;
+  background: linear-gradient(135deg, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.18) 18%, rgba(255,255,255,0.04) 45%, rgba(255,255,255,0.04) 62%, rgba(255,255,255,0.28) 88%, rgba(255,255,255,0.55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(90% 55% at 12% 0%, rgba(255,255,255,0.12), transparent 60%), radial-gradient(70% 45% at 100% 100%, rgba(255,255,255,0.05), transparent 60%); }
+html.refract .card { -webkit-backdrop-filter: none; }
 
-/* moving colour blobs behind the glass */
+/* sharp coloured bubbles behind the glass */
 #bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(120% 90% at 50% 0%, #121216 0%, var(--bg) 70%); }
 #bg .blob { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; mix-blend-mode: screen;
-  background: radial-gradient(circle at 50% 50%, currentColor 0%, color-mix(in srgb, currentColor 55%, transparent) 30%, transparent 70%);
-  opacity: 0.85; transition: color 2.4s ease, width 2.4s ease, height 2.4s ease, opacity 2.4s ease; }
-#bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(140% 100% at 50% 40%, transparent 40%, rgba(0,0,0,0.55) 100%); }
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, currentColor 45%, white) 0%, currentColor 42%, color-mix(in srgb, currentColor 62%, black) 100%);
+  box-shadow: inset -6px -10px 24px rgba(0,0,0,0.25), inset 4px 6px 14px rgba(255,255,255,0.18);
+  opacity: 0.92; transition: color 2.4s ease, width 2.4s ease, height 2.4s ease, opacity 2.4s ease; }
+#bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(140% 100% at 50% 40%, transparent 45%, rgba(0,0,0,0.5) 100%); }
 .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 
 /* headline */
@@ -348,6 +366,7 @@ function render(d) {
 
   document.getElementById('content').innerHTML = html;
   document.body.dataset.level = h.level;
+  Glass.apply();
   Blobs.setMood(h.level, ren.latest ? ren.latest.v / t.warning : 0.3);
   drawCharts(d);
 }
@@ -504,7 +523,8 @@ const Blobs = (() => {
   ];
   const bg = document.getElementById('bg');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = 6;
+  const SIZES = [0.34, 0.26, 0.21, 0.17, 0.14, 0.11, 0.24, 0.09, 0.19];
+  const N = SIZES.length;
   const blobs = [];
   let W = innerWidth, H = innerHeight;
   let energy = 0.5, target = 0.5, level = 0;
@@ -519,12 +539,12 @@ const Blobs = (() => {
       el, isCursor,
       f: [rnd(0.05, 0.11), rnd(0.04, 0.09), rnd(0.03, 0.07), rnd(0.05, 0.1)],
       p: [rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)],
-      size: rnd(0.42, 0.7), x: W * rnd(0.1, 0.9), y: H * rnd(0.1, 0.9), px: 0, py: 0,
+      size: SIZES[i] || 0.2, x: W * rnd(0.1, 0.9), y: H * rnd(0.1, 0.9), px: 0, py: 0,
     };
   }
   for (let i = 0; i < N; i++) blobs.push(make(i, false));
   const light = make(N, true);
-  light.size = 0.34;
+  light.size = 0.12;
   blobs.push(light);
 
   function paint() {
@@ -532,12 +552,12 @@ const Blobs = (() => {
     const m = Math.max(W, H);
     blobs.forEach((b, i) => {
       b.el.style.color = b.isCursor ? pal[0] : pal[i % pal.length];
-      const grow = 1 + 0.12 * level;
+      const grow = 1 + 0.08 * level;
       const d = Math.round(m * b.size * grow);
       b.el.style.width = d + 'px';
       b.el.style.height = d + 'px';
       b.d = d;
-      b.el.style.opacity = b.isCursor ? (ptr.active ? 0.7 : 0) : (0.5 + 0.04 * level);
+      b.el.style.opacity = b.isCursor ? (ptr.active ? 0.95 : 0) : (0.72 + 0.05 * level);
     });
   }
 
@@ -566,8 +586,8 @@ const Blobs = (() => {
       } else {
         // smooth wandering path built from slow sines, wobblier at higher levels
         const wob = 1 + 0.25 * level;
-        x = W * (0.5 + 0.42 * Math.sin(t * b.f[0] * 6 + b.p[0]) * Math.cos(t * b.f[1] * 4 * wob + b.p[1]));
-        y = H * (0.5 + 0.42 * Math.sin(t * b.f[2] * 6 * wob + b.p[2]) * Math.cos(t * b.f[3] * 4 + b.p[3]));
+        x = W * (0.5 + 0.47 * Math.sin(t * b.f[0] * 6 + b.p[0]) * Math.cos(t * b.f[1] * 4 * wob + b.p[1]));
+        y = H * (0.5 + 0.46 * Math.sin(t * b.f[2] * 6 * wob + b.p[2]) * Math.cos(t * b.f[3] * 4 + b.p[3]));
         // part around the pointer
         let tx = 0, ty = 0;
         if (ptr.active) {
@@ -597,6 +617,92 @@ const Blobs = (() => {
   paint();
   if (reduce) frame(performance.now(), true); else requestAnimationFrame(frame);
   return { setMood };
+})();
+
+// ---------------------------------------------------------------------------
+// Liquid glass refraction (Chromium browsers). Each panel gets an SVG filter
+// whose displacement map bends the background near the rounded edges, like
+// light through the thick edge of a glass slab, with a slight prism split of
+// the colours. Other browsers keep the frosted blur from the CSS.
+// ---------------------------------------------------------------------------
+const Glass = (() => {
+  const brands = navigator.userAgentData?.brands || [];
+  const chromium = brands.some((b) => /Chromium/i.test(b.brand));
+  const enabled = chromium && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
+  const finePointer = matchMedia('(pointer: fine)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
+  svg.style.position = 'absolute';
+  const defs = document.createElementNS(NS, 'defs');
+  svg.appendChild(defs);
+  document.body.appendChild(svg);
+  if (enabled) document.documentElement.classList.add('refract');
+  let seq = 0, raf = 0;
+  const pending = new Set();
+  const ro = enabled ? new ResizeObserver((es) => { for (const e of es) pending.add(e.target); if (!raf) raf = requestAnimationFrame(flush); }) : null;
+  function flush() { raf = 0; for (const el of pending) build(el); pending.clear(); }
+
+  function mapURL(w, h, r, bevel) {
+    const k = 0.5; // half resolution is plenty, the filter stretches it
+    const cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const ctx = c.getContext('2d'); const img = ctx.createImageData(cw, ch); const d = img.data;
+    const hw = w / 2, hh = h / 2;
+    for (let j = 0; j < ch; j++) {
+      const y = (j + 0.5) / k;
+      for (let i = 0; i < cw; i++) {
+        const x = (i + 0.5) / k;
+        const px = x - hw, py = y - hh;
+        const qx = Math.abs(px) - (hw - r), qy = Math.abs(py) - (hh - r);
+        const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+        const dist = -sd; // distance in from the edge
+        let nx = 0, ny = 0;
+        if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; nx = (qx / l) * Math.sign(px); ny = (qy / l) * Math.sign(py); }
+        else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+        let m = 0;
+        if (dist < bevel) { const t = 1 - Math.max(0, dist) / bevel; m = t * t * (3 - 2 * t) * t; }
+        const o = (j * cw + i) * 4;
+        d[o] = 128 + nx * m * 127; d[o + 1] = 128 + ny * m * 127; d[o + 2] = 128; d[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c.toDataURL();
+  }
+
+  function build(el) {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    const key = w + 'x' + h;
+    if (el.dataset.glassKey === key) return;
+    el.dataset.glassKey = key;
+    const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 24;
+    const bevel = Math.min(42, Math.min(w, h) * 0.28);
+    const S = Math.round(bevel * 2.6); // pixels of bend at the very rim
+    let f = el._glassFilter;
+    if (!f) { f = document.createElementNS(NS, 'filter'); f.id = 'lg' + ++seq; defs.appendChild(f); el._glassFilter = f; }
+    for (const [a, v] of Object.entries({ x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })) f.setAttribute(a, v);
+    const map = `<feImage href="${mapURL(w, h, r, bevel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>`;
+    const split = finePointer
+      ? `<feDisplacementMap in="SourceGraphic" in2="map" scale="${S * 1.1}" xChannelSelector="R" yChannelSelector="G" result="dr"/>
+         <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cr"/>
+         <feDisplacementMap in="SourceGraphic" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="dg"/>
+         <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cg"/>
+         <feDisplacementMap in="SourceGraphic" in2="map" scale="${S * 0.9}" xChannelSelector="R" yChannelSelector="G" result="db"/>
+         <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cb"/>
+         <feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen" result="refr"/>`
+      : `<feDisplacementMap in="SourceGraphic" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="refr"/>`;
+    f.innerHTML = map + split + `<feGaussianBlur in="refr" stdDeviation="3.5"/>`;
+    el.style.backdropFilter = `url(#${f.id}) saturate(175%) brightness(1.05)`;
+  }
+
+  function apply() {
+    if (!enabled) return;
+    ro.disconnect();
+    defs.replaceChildren();
+    for (const el of document.querySelectorAll('.card')) { el._glassFilter = null; delete el.dataset.glassKey; build(el); ro.observe(el); }
+  }
+  return { apply, enabled };
 })();
 
 load();
