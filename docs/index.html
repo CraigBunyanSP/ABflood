@@ -61,7 +61,7 @@ h3 { font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: 
 .card { position: relative; border-radius: 26px; padding: 22px; margin-bottom: 18px; isolation: isolate;
   background: linear-gradient(150deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 40%, rgba(255,255,255,0.015) 70%, rgba(255,255,255,0.05) 100%), rgba(10,10,12,0.42);
   border: 0;
-  -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
   box-shadow:
     inset 0 1px 0.5px rgba(255,255,255,0.45),
     inset 0 -1px 0.5px rgba(255,255,255,0.12),
@@ -523,7 +523,7 @@ const Blobs = (() => {
   ];
   const bg = document.getElementById('bg');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SIZES = [0.34, 0.26, 0.21, 0.17, 0.14, 0.11, 0.24, 0.09, 0.19];
+  const SIZES = [0.32, 0.24, 0.19, 0.15, 0.12];
   const N = SIZES.length;
   const blobs = [];
   let W = innerWidth, H = innerHeight;
@@ -564,7 +564,7 @@ const Blobs = (() => {
   function setMood(lv, riverFrac) {
     level = Math.max(0, Math.min(3, lv | 0));
     const r = Math.max(0.15, Math.min(1.4, riverFrac || 0));
-    target = 0.35 + 0.25 * level + 0.35 * r; // calm 0.4 .. stormy ~1.5
+    target = 0.16 + 0.09 * level + 0.12 * r; // calm ~0.2 .. stormy ~0.6
     paint();
     if (reduce) frame(performance.now(), true);
   }
@@ -573,29 +573,29 @@ const Blobs = (() => {
   function frame(now, once) {
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
-    energy += (target - energy) * 0.02;
+    energy += (target - energy) * 0.01;
     t += dt * energy;
     const R = Math.min(W, H) * 0.45;
     if (ptr.active && now - ptr.last > 4000) { ptr.active = false; paint(); }
     for (const b of blobs) {
       let x, y;
       if (b.isCursor) {
-        b.x += (ptr.x - b.x) * 0.06;
-        b.y += (ptr.y - b.y) * 0.06;
+        b.x += (ptr.x - b.x) * 0.035;
+        b.y += (ptr.y - b.y) * 0.035;
         x = b.x; y = b.y;
       } else {
         // smooth wandering path built from slow sines, wobblier at higher levels
-        const wob = 1 + 0.25 * level;
+        const wob = 1 + 0.08 * level;
         x = W * (0.5 + 0.47 * Math.sin(t * b.f[0] * 6 + b.p[0]) * Math.cos(t * b.f[1] * 4 * wob + b.p[1]));
         y = H * (0.5 + 0.46 * Math.sin(t * b.f[2] * 6 * wob + b.p[2]) * Math.cos(t * b.f[3] * 4 + b.p[3]));
         // part around the pointer
         let tx = 0, ty = 0;
         if (ptr.active) {
           const dx = x - ptr.x, dy = y - ptr.y, dist = Math.hypot(dx, dy) || 1;
-          if (dist < R) { const k = (R - dist) / R; tx = (dx / dist) * k * R * 0.55; ty = (dy / dist) * k * R * 0.55; }
+          if (dist < R) { const k = (R - dist) / R; tx = (dx / dist) * k * R * 0.35; ty = (dy / dist) * k * R * 0.35; }
         }
-        b.px += (tx - b.px) * 0.05;
-        b.py += (ty - b.py) * 0.05;
+        b.px += (tx - b.px) * 0.025;
+        b.py += (ty - b.py) * 0.025;
         x += b.px; y += b.py;
       }
       b.el.style.transform = `translate3d(${(x - b.d / 2).toFixed(1)}px, ${(y - b.d / 2).toFixed(1)}px, 0)`;
@@ -692,7 +692,7 @@ const Glass = (() => {
          <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cb"/>
          <feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen" result="refr"/>`
       : `<feDisplacementMap in="SourceGraphic" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="refr"/>`;
-    f.innerHTML = map + split + `<feGaussianBlur in="refr" stdDeviation="3.5"/>`;
+    f.innerHTML = map + split + `<feGaussianBlur in="refr" stdDeviation="11"/>`;
     el.style.backdropFilter = `url(#${f.id}) saturate(175%) brightness(1.05)`;
   }
 
