@@ -63,7 +63,7 @@ Tides don't reach Aberfoyle: the river there is about 19 m above sea level. SEPA
 
 ## Files
 
-- `scripts/update.mjs` fetches everything and writes `docs/data.json`. Run locally with `node scripts/update.mjs` (Node 20 or later, no installs).
+- `scripts/update.mjs` fetches everything and writes `docs/data.json`. Run locally with `node scripts/update.mjs` (Node 22 or later, no installs).
 - `scripts/model.mjs` holds the model and tide maths.
 - `docs/index.html` is the page. Plain HTML, CSS and JavaScript, no build step.
 - `.github/workflows/update.yml` runs the update every 30 minutes and publishes the page.
