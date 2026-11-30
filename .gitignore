@@ -1,0 +1,4 @@
+docs/data.json
+node_modules/
+test/*.png
+test/bundle.js
