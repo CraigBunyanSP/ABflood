@@ -6,132 +6,166 @@
 <title>Aberfoyle River Outlook</title>
 <meta name="description" content="River levels, rainfall forecast and flood outlook for Aberfoyle, updated every 30 minutes.">
 <style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-display: swap; src: url(fonts/cormorant-garamond-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500; font-display: swap; src: url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 300; font-display: swap; src: url(fonts/inter-latin-300-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+
 :root {
-  color-scheme: light;
-  --bg: #f4f5f2;
-  --surface: #ffffff;
-  --surface-2: #eef0ec;
-  --text: #191919;
-  --text-2: #5c5f5a;
-  --hair: #dcdfd8;
-  --grid: #e8eae5;
-  --series-1: #257de0;
-  --series-1-soft: #9dc8f7;
-  --series-2: #00a888;
-  --good: #0aac23;
+  color-scheme: dark;
+  --bg: #09090a;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.07);
+  --glass-edge: rgba(255, 255, 255, 0.10);
+  --glass-hi: rgba(255, 255, 255, 0.16);
+  --text: #f1efec;
+  --text-2: rgba(241, 239, 236, 0.62);
+  --text-3: rgba(241, 239, 236, 0.42);
+  --hair: rgba(255, 255, 255, 0.10);
+  --grid: rgba(255, 255, 255, 0.07);
+  --surface: #141415;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --series-1: #4c9cf0;
+  --series-1-soft: rgba(76, 156, 240, 0.38);
+  --series-2: #2cc5a8;
+  --good: #22c55e;
   --warning: #fbb315;
   --serious: #f18a59;
-  --critical: #dc3c3d;
-  --link: #1b64be;
+  --critical: #ef4b4c;
+  --link: #9fc8f6;
+  --glow-a: rgba(28, 110, 168, 0.55);
+  --glow-b: rgba(20, 140, 130, 0.30);
+  --serif: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #111312;
-    --surface: #191b1a;
-    --surface-2: #222524;
-    --text: #efefef;
-    --text-2: #a0a39e;
-    --hair: #2f3331;
-    --grid: #262928;
-    --series-1: #338ced;
-    --series-1-soft: #2f5584;
-    --series-2: #00a888;
-    --link: #6aabf1;
-  }
-}
+body[data-level="1"] { --glow-a: rgba(214, 150, 20, 0.50); --glow-b: rgba(28, 110, 168, 0.28); }
+body[data-level="2"] { --glow-a: rgba(236, 104, 36, 0.58); --glow-b: rgba(160, 60, 20, 0.30); }
+body[data-level="3"] { --glow-a: rgba(240, 92, 30, 0.70); --glow-b: rgba(200, 40, 40, 0.38); }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-a { color: var(--link); }
-.wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
-h2 { font-size: 18px; margin: 0 0 4px; }
-h3 { font-size: 15px; margin: 0 0 6px; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+.stat .value, .day .rain, .bigval, .headline .title, h2 { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 300 16px/1.55 var(--sans); position: relative; }
+body::before, body::after { content: ""; position: fixed; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(60px); transition: background 1.2s ease; }
+body::before { width: 75vmax; height: 75vmax; top: -30vmax; right: -22vmax; background: radial-gradient(circle at 50% 50%, var(--glow-a) 0%, transparent 62%); }
+body::after { width: 60vmax; height: 60vmax; bottom: -28vmax; left: -22vmax; background: radial-gradient(circle at 50% 50%, var(--glow-b) 0%, transparent 62%); }
+a { color: var(--link); text-decoration-color: rgba(159, 200, 246, 0.4); text-underline-offset: 3px; }
+b, strong { font-weight: 600; }
+.wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 22px 20px 56px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; margin-bottom: 26px; border-bottom: 1px solid var(--hair); }
+.brand { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 500; }
+.brand span { color: var(--text-3); margin-left: 10px; }
+#updated { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+h1 { position: absolute; left: -9999px; }
+h2 { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.1; margin: 2px 0 6px; letter-spacing: -0.005em; }
+h3 { font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); margin: 0 0 8px; }
+.eyebrow { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-3); font-weight: 500; }
 .muted { color: var(--text-2); }
 .small { font-size: 13px; }
-.card { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.card { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 20px; padding: 22px; margin-bottom: 18px;
+  -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 20px 50px rgba(0, 0, 0, 0.35); }
+.section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 
 /* headline */
-.headline { display: grid; grid-template-columns: 8px 1fr; padding: 0; overflow: hidden; }
-.headline .bar { background: var(--lvl-colour); }
-.headline .body { padding: 18px 18px 16px; }
-.headline .title { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; line-height: 1.2; }
-.headline .sub { margin: 6px 0 0; font-size: 17px; }
-.headline .sepa { margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 14px; }
-.headline .actions { margin-top: 12px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+.headline { padding: 30px 30px 26px; border-color: rgba(255,255,255,0.14); }
+.headline .status { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(0,0,0,0.28); border: 1px solid var(--hair); }
+.headline .title { font-family: var(--serif); font-weight: 400; font-size: 54px; line-height: 1.02; letter-spacing: -0.015em; margin: 18px 0 0; }
+.headline .sub { margin: 12px 0 0; font-size: 18px; color: var(--text-2); max-width: 46em; }
+.headline .sepa { margin-top: 18px; padding: 14px 16px; background: rgba(0,0,0,0.25); border: 1px solid var(--hair); border-radius: 14px; font-size: 14.5px; line-height: 1.55; }
+.headline .actions { margin-top: 18px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; align-items: center; }
+.btn { display: inline-block; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); color: var(--text); text-decoration: none; font-weight: 500; background: rgba(255,255,255,0.06); }
+.btn:hover { background: rgba(255,255,255,0.12); }
 .icon { flex: none; width: 26px; height: 26px; }
 .icon.sm { width: 16px; height: 16px; }
 
 /* stats */
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-.stat { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
-.stat .label { font-size: 13px; color: var(--text-2); }
-.stat .value { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin-top: 2px; }
-.stat .value .unit { font-size: 15px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
-.stat .note { font-size: 13px; color: var(--text-2); margin-top: 2px; }
-.trend { font-size: 14px; font-weight: 600; margin-left: 6px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.stat { margin: 0; padding: 18px 20px; }
+.stat .label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-2); font-weight: 500; }
+.stat .value { font-family: var(--serif); font-size: 46px; font-weight: 500; line-height: 1.05; margin-top: 8px; letter-spacing: -0.01em; }
+.stat .value .unit { font-family: var(--sans); font-size: 15px; font-weight: 400; color: var(--text-2); margin-left: 4px; }
+.stat .note { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+.trend { font-family: var(--sans); font-size: 13px; font-weight: 500; margin-left: 10px; color: var(--text-2); letter-spacing: 0.02em; }
 
 /* plan ahead */
 .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.day { border: 1px solid var(--hair); border-radius: 10px; padding: 12px; background: var(--surface); position: relative; overflow: hidden; }
-.day::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--lvl-colour); }
-.day .dname { font-weight: 700; }
-.day .ddate { font-size: 13px; color: var(--text-2); }
-.day .rain { font-size: 22px; font-weight: 700; margin-top: 8px; }
-.day .rain .unit { font-size: 13px; font-weight: 500; color: var(--text-2); }
-.day .risk { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.day .chance { font-size: 12px; color: var(--text-2); margin-top: 6px; }
-.day.faded { opacity: 0.85; }
-.wetness { margin-top: 12px; font-size: 14px; }
+.day { border: 1px solid var(--hair); border-radius: 16px; padding: 16px 14px 14px; background: rgba(0,0,0,0.22); position: relative; overflow: hidden; }
+.day::before { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 2px; border-radius: 0 0 2px 2px; background: var(--lvl-colour); box-shadow: 0 0 18px var(--lvl-colour); }
+.day .dname { font-weight: 500; font-size: 15px; }
+.day .ddate { font-size: 12px; color: var(--text-3); letter-spacing: 0.06em; text-transform: uppercase; }
+.day .rain { font-family: var(--serif); font-size: 36px; font-weight: 500; margin-top: 10px; line-height: 1; }
+.day .rain .unit { font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--text-2); }
+.day .risk { display: flex; gap: 7px; align-items: flex-start; margin-top: 12px; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.day .chance { font-size: 12px; color: var(--text-3); margin-top: 8px; line-height: 1.45; }
+.day.faded { opacity: 0.8; }
+.wetness { margin-top: 16px; font-size: 14px; color: var(--text-2); }
+.wetness b { color: var(--text); }
 
 /* charts */
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; overflow: visible; }
-.chart text { fill: var(--text-2); font-size: 12px; }
-.chart .axis line, .chart .gridline { stroke: var(--grid); }
+.chart text { fill: var(--text-3); font-size: 11px; font-family: var(--sans); }
+.chart .gridline { stroke: var(--grid); }
 .chart .baseline { stroke: var(--hair); }
-.legend { display: flex; gap: 2px 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin: 4px 0 6px; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend { display: flex; gap: 2px 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); margin: 2px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
 .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
 .sw.line { height: 2px; border-radius: 1px; }
 .sw.dash { height: 0; border-top: 2px dashed; width: 16px; background: none; }
-.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 2; }
-.tip b { font-weight: 600; }
+.tip { position: absolute; pointer-events: none; background: rgba(20,20,22,0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--glass-edge); border-radius: 10px; padding: 8px 11px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.45); white-space: nowrap; display: none; z-index: 2; }
+.chart-block + .chart-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hair); }
 
 /* tides */
 .tides { width: 100%; border-collapse: collapse; font-size: 14px; }
-.tides th, .tides td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--hair); }
-.tides th { font-weight: 600; color: var(--text-2); font-size: 13px; }
+.tides th, .tides td { text-align: left; padding: 9px 4px; border-bottom: 1px solid var(--hair); }
+.tides th { font-weight: 500; color: var(--text-3); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
 .size { display: inline-flex; align-items: center; gap: 6px; }
-.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: 12px; font-weight: 600; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--hair); font-size: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.bigval { font-family: var(--serif); font-size: 40px; font-weight: 500; line-height: 1.05; }
 
 .sensors { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.sensors figure { margin: 0; background: #fff; border: 1px solid var(--hair); border-radius: 8px; padding: 6px; }
-.sensors img { width: 100%; height: auto; display: block; image-rendering: pixelated; }
-.sensors figcaption { font-size: 12px; color: #5c5f5a; margin-top: 4px; }
+.sensors figure { margin: 0; background: rgba(0,0,0,0.25); border: 1px solid var(--hair); border-radius: 12px; padding: 8px; }
+.sensors img { width: 100%; height: auto; display: block; border-radius: 6px; filter: invert(0.9) hue-rotate(180deg) contrast(0.95); }
+.sensors figcaption { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); margin-top: 6px; }
 
-details { border-top: 1px solid var(--hair); padding: 10px 0; }
+details { border-top: 1px solid var(--hair); padding: 13px 0; }
 details:first-of-type { border-top: 0; }
-summary { cursor: pointer; font-weight: 600; }
-details p, details ul { margin: 8px 0 0; font-size: 15px; }
-footer { font-size: 13px; color: var(--text-2); margin-top: 24px; }
-.errors { font-size: 13px; color: var(--text-2); }
+summary { cursor: pointer; font-weight: 500; list-style: none; display: flex; justify-content: space-between; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--text-3); font-weight: 300; font-size: 20px; line-height: 1; }
+details[open] summary::after { content: "\2212"; }
+details p, details ul { margin: 10px 0 0; font-size: 15px; color: var(--text-2); }
+footer { font-size: 12px; color: var(--text-3); margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.errors { font-size: 13px; color: var(--text-3); }
 table.data { border-collapse: collapse; font-size: 13px; width: 100%; }
-table.data td, table.data th { padding: 3px 6px; border-bottom: 1px solid var(--hair); text-align: left; }
+table.data td, table.data th { padding: 5px 6px; border-bottom: 1px solid var(--hair); text-align: left; }
 
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card { background: rgba(28, 28, 30, 0.92); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card { background: #161618; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 @media (max-width: 760px) {
-  .stats { grid-template-columns: 1fr 1fr; }
+  .wrap { padding: 16px 14px 40px; }
+  header { margin-bottom: 18px; }
+  .card { padding: 18px; border-radius: 18px; }
+  .headline { padding: 22px 20px; }
+  .headline .title { font-size: 40px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
   .stats .stat:last-child { grid-column: span 2; }
+  .stat .value { font-size: 38px; }
   .days { grid-template-columns: 1fr; }
   .day { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
   .day .rain { margin-top: 0; grid-row: span 2; text-align: right; }
   .day .risk, .day .chance { grid-column: 1; }
   .two { grid-template-columns: 1fr; }
-  .headline .title { font-size: 21px; }
+  h2 { font-size: 27px; }
+  .brand span { display: none; }
+  .stat .trend { display: block; margin: 4px 0 0; }
 }
 </style>
 </head>
@@ -139,17 +173,18 @@ table.data td, table.data th { padding: 3px 6px; border-bottom: 1px solid var(--
 <div class="wrap" id="app">
   <header>
     <h1>Aberfoyle River Outlook</h1>
-    <div class="muted small" id="updated">Loading...</div>
+    <div class="brand">Aberfoyle River Outlook<span>River Forth &amp; Duchray Water</span></div>
+    <div id="updated">Loading</div>
   </header>
   <div id="content"></div>
 </div>
 
 <script>
 const LEVELS = [
-  { key: 'low', colour: 'var(--good)', name: 'No flooding expected' },
-  { key: 'possible', colour: 'var(--warning)', name: 'River high, flooding possible' },
-  { key: 'chance', colour: 'var(--serious)', name: 'Real chance of flooding' },
-  { key: 'likely', colour: 'var(--critical)', name: 'Flooding likely' },
+  { key: 'low', colour: 'var(--good)', name: 'No flooding expected', short: 'All clear' },
+  { key: 'possible', colour: 'var(--warning)', name: 'River high, flooding possible', short: 'Watch' },
+  { key: 'chance', colour: 'var(--serious)', name: 'Real chance of flooding', short: 'Be prepared' },
+  { key: 'likely', colour: 'var(--critical)', name: 'Flooding likely', short: 'Flooding' },
 ];
 const TZ = 'Europe/London';
 const fmt = (ms, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, ...opts }).format(new Date(ms));
@@ -197,38 +232,36 @@ function render(d) {
   let html = '';
 
   // Headline
-  html += `<section class="card headline" style="--lvl-colour:${LEVELS[h.level].colour}" aria-live="polite">
-    <div class="bar"></div>
-    <div class="body">
-      <div class="title">${icon(h.level)}<span>${esc(h.title)}</span></div>
+  html += `<section class="card headline" aria-live="polite">
+      <div class="status">${icon(h.level, 'sm')}<span>${LEVELS[h.level].short}</span></div>
+      <div class="title">${esc(h.title)}</div>
       <p class="sub">${esc(h.sub)}</p>
       ${d.warning.message ? `<div class="sepa"><b>SEPA:</b> ${esc(d.warning.message)}${d.warning.updated ? ` <span class="muted">(${esc(d.warning.updated)})</span>` : ''}</div>` : ''}
-      ${d.metOffice?.length ? `<div class="sepa"><b>Met Office:</b> ${d.metOffice.map((m) => `<a href="${esc(m.link)}">${esc(m.title)}</a>`).join('<br>')}</div>` : ''}
+      ${d.metOffice?.length ? `<div class="sepa"><b>Met Office:</b> ${d.metOffice.map((m) => `<a href="${esc(m.link)}">${esc(m.description || m.title)}</a>`).join('<br>')}</div>` : ''}
       <div class="actions">
-        <a href="${esc(d.warning.url)}">SEPA Floodline for Aberfoyle</a>
+        <a class="btn" href="${esc(d.warning.url)}">SEPA Floodline for Aberfoyle</a>
         <span class="muted">Floodline 0345 988 1188, quick dial 23143</span>
       </div>
-    </div>
   </section>`;
 
   // Stats
   const since = ren.highestSince === 'record' ? 'Highest since records began (2015)' : ren.highestSince ? `Highest since ${fmt(ren.highestSince, { month: 'short', year: 'numeric' })}` : '';
   const g24 = (d.rain.gauge || []).filter(([ts]) => ts > d.generated - 24 * 36e5).reduce((a, [, v]) => a + v, 0);
   html += `<div class="stats">
-    <div class="stat"><div class="label">Duchray Water at Aberfoyle</div>
+    <div class="stat card"><div class="label">Duchray Water at Aberfoyle</div>
       <div class="value">${ren.latest ? ren.latest.v.toFixed(2) : '-'}<span class="unit">m</span>${ren.latest ? `<span class="trend">${trendText(ren.latest.trend)}</span>` : ''}</div>
       <div class="note">${ren.latest ? `${time(ren.latest.t)}. Flood warning level about ${t.warning} m${since && ren.latest.v >= t.high ? `. ${since}` : ''}` : 'No recent reading'}</div></div>
-    <div class="stat"><div class="label">Loch Ard</div>
+    <div class="stat card"><div class="label">Loch Ard</div>
       <div class="value">${ard.latest ? ard.latest.v.toFixed(2) : '-'}<span class="unit">m</span>${ard.latest ? `<span class="trend">${trendText(ard.latest.trend)}</span>` : ''}</div>
       <div class="note">${ard.latest ? `${time(ard.latest.t)}. Slow to rise and slow to fall` : 'No recent reading'}</div></div>
-    <div class="stat"><div class="label">Rain in the last 24 hours</div>
+    <div class="stat card"><div class="label">Rain in the last 24 hours</div>
       <div class="value">${g24.toFixed(0)}<span class="unit">mm</span></div>
       <div class="note">SEPA rain gauge at High Corrie, Gartmore</div></div>
   </div>`;
 
   // Plan ahead
   const o = d.outlook;
-  html += `<section class="card"><div class="section-head"><div><h2>Plan ahead</h2><div class="muted small">Chance of the river reaching flood warning level, from the rainfall forecast for the hills above Aberfoyle</div></div></div>
+  html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Next five days</div><h2>Plan ahead</h2><div class="muted small">Chance of the river reaching flood warning level, from the rainfall forecast for the hills above Aberfoyle</div></div></div>
     <div class="days">${o.days.map((day, i) => { const lv = i === 0 ? Math.max(day.level, h.level) : day.level; const now0 = i === 0 && h.level > day.level; return `<div class="day${i >= 3 ? ' faded' : ''}" style="--lvl-colour:${LEVELS[lv].colour}">
       <div><div class="dname">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayName(day.start)}</div><div class="ddate">${fmt(day.start, { day: 'numeric', month: 'short' })}</div></div>
       <div class="rain">${day.rain.toFixed(0)}<span class="unit"> mm rain</span></div>
@@ -240,15 +273,15 @@ function render(d) {
   </section>`;
 
   // River chart
-  html += `<section class="card"><div class="section-head"><div><h2>River level and rain</h2><div class="muted small">Last 5 days and the next 2 days of forecast rain. Hover or tap for values.</div></div></div>
-    <h3>Duchray Water at Renagour Bridge, Aberfoyle</h3>
+  html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Last five days</div><h2>River level and rain</h2><div class="muted small">Last 5 days and the next 2 days of forecast rain. Hover or tap for values.</div></div></div>
+    <div class="chart-block"><h3>Duchray Water at Renagour Bridge, Aberfoyle</h3>
     <div class="legend"><span><i class="sw line" style="background:var(--series-1)"></i>River level (m)</span><span><i class="sw dash" style="border-color:var(--critical)"></i>Flood warning level</span><span><i class="sw dash" style="border-color:var(--warning)"></i>River high</span></div>
-    <div class="chart" id="chart-level"></div>
-    <h3 style="margin-top:14px">Rain</h3>
+    <div class="chart" id="chart-level"></div></div>
+    <div class="chart-block"><h3>Rain</h3>
     <div class="legend"><span><i class="sw" style="background:var(--series-1)"></i>Measured, High Corrie gauge (mm per hour)</span><span><i class="sw" style="background:var(--series-1-soft)"></i>Forecast over the hills (mm per hour)</span></div>
-    <div class="chart" id="chart-rain"></div>
-    <h3 style="margin-top:14px">Loch Ard</h3>
-    <div class="chart" id="chart-ard"></div>
+    <div class="chart" id="chart-rain"></div></div>
+    <div class="chart-block"><h3>Loch Ard</h3>
+    <div class="chart" id="chart-ard"></div></div>
   </section>`;
 
   // Stirling
@@ -258,7 +291,7 @@ function render(d) {
     const cfState = cf.percentile == null ? '' : cf.percentile >= 0.95 ? 'very high' : cf.percentile >= 0.75 ? 'high' : 'normal';
     const sizeLabel = (x) => x >= 0.75 ? 'Big (spring)' : x >= 0.4 ? 'Medium' : 'Small (neap)';
     const hws = s.events.filter((e) => e.type === 'HW' && e.t > d.generated - 2 * 36e5).slice(0, 6);
-    html += `<section class="card"><div class="section-head"><div><h2>Stirling and the tidal Forth</h2><div class="muted small">The tide reaches just above Stirling. Flooding there is worst when a big tide meets a high river.</div></div></div>
+    html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Tidal Forth</div><h2>Stirling and the tides</h2><div class="muted small">The tide reaches just above Stirling. Flooding there is worst when a big tide meets a high river.</div></div></div>
       <div class="two">
         <div>
           <h3>High tides at Stirling (approx.)</h3>
@@ -269,10 +302,10 @@ function render(d) {
         </div>
         <div>
           <h3>River Forth at Craigforth, Stirling</h3>
-          <div class="value" style="font-size:26px;font-weight:700">${cf.latest ? cf.latest.v.toFixed(2) + ' m' : '-'} <span class="trend">${cf.latest ? trendText(cf.latest.trend) : ''}</span></div>
+          <div class="bigval">${cf.latest ? cf.latest.v.toFixed(2) + ' m' : '-'} <span class="trend">${cf.latest ? trendText(cf.latest.trend) : ''}</span></div>
           <p class="small">${cf.percentile != null ? `That's <b>${cfState}</b> - higher than on ${Math.round(cf.percentile * 100)}% of days in the last 10 years.` : ''}
           ${cfState && cfState !== 'normal' && hws.some((e) => e.size >= 0.75) ? ' <b>A big tide is due while the river is high, so low-lying riverside areas in Stirling are more at risk.</b>' : ''}</p>
-          <h3 style="margin-top:12px">Predicted tide</h3>
+          <h3 style="margin-top:18px">Predicted tide</h3>
           <div class="chart" id="chart-tide"></div>
         </div>
       </div>
@@ -286,12 +319,12 @@ function render(d) {
     ['Duchray Water', 'c69c2442bd3c7e978c9ae06a240fdca11610f7e4'],
     ['Loch Ard', '5abaf864e111bf086db106a133307bd2a803a060'],
   ];
-  html += `<section class="card"><div class="section-head"><div><h2>Stirling Council river sensors</h2><div class="muted small">Last 24 hours, straight from the council's sensors. <a href="https://stirling-council.maps.arcgis.com/apps/instant/basic/index.html?appid=90d758c7631843848a01caeb39aa7b31&center=-4.4258;56.2132&level=-1">Open the council map</a></div></div></div>
-    <div class="sensors">${sensors.map(([n, id]) => `<figure><img loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small',style:'color:#5c5f5a;padding:20px 4px',textContent:'Sensor chart unavailable'}))" alt="Council sensor chart for ${n}, last 24 hours" src="https://timeview.hydro-int.com/${id}/1_day.png?t=${Math.floor(d.generated / 6e5)}" width="300" height="80"><figcaption>${n}</figcaption></figure>`).join('')}</div>
+  html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Live sensors</div><h2>Stirling Council river sensors</h2><div class="muted small">Last 24 hours, straight from the council's sensors. <a href="https://stirling-council.maps.arcgis.com/apps/instant/basic/index.html?appid=90d758c7631843848a01caeb39aa7b31&center=-4.4258;56.2132&level=-1">Open the council map</a></div></div></div>
+    <div class="sensors">${sensors.map(([n, id]) => `<figure><img loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small',style:'color:rgba(241,239,236,.42);padding:20px 4px',textContent:'Sensor chart unavailable'}))" alt="Council sensor chart for ${n}, last 24 hours" src="https://timeview.hydro-int.com/${id}/1_day.png?t=${Math.floor(d.generated / 6e5)}" width="300" height="80"><figcaption>${n}</figcaption></figure>`).join('')}</div>
   </section>`;
 
   // Explainer
-  html += `<section class="card"><h2>How this works</h2>
+  html += `<section class="card"><div class="eyebrow">About</div><h2 style="margin-bottom:10px">How this works</h2>
     <details><summary>Where the numbers come from</summary>
       <p>River levels and the rain gauge are SEPA's own gauges (Renagour Bridge on the Duchray Water, Loch Ard, Craigforth and the High Corrie rain gauge). The rainfall forecast is the UK Met Office model via Open-Meteo, averaged over three points on the hills that drain into Aberfoyle. Flood warnings come from SEPA Floodline. This page refreshes itself every 30 minutes.</p></details>
     <details><summary>How the outlook is worked out</summary>
@@ -310,6 +343,7 @@ function render(d) {
   <footer>Data: SEPA (Open Government Licence), Met Office forecasts and marine tide model via Open-Meteo (CC BY 4.0), Stirling Council, Met Office warnings. <a href="history.csv">Download the forecast log</a>.</footer>`;
 
   document.getElementById('content').innerHTML = html;
+  document.body.dataset.level = h.level;
   drawCharts(d);
 }
 
