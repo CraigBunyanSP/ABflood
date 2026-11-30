@@ -663,7 +663,10 @@ const Glass = (() => {
         let m = 0;
         if (dist < bevel) { const t = 1 - Math.max(0, dist) / bevel; m = t * t * (3 - 2 * t) * t; }
         const o = (j * cw + i) * 4;
-        d[o] = 128 + nx * m * 127; d[o + 1] = 128 + ny * m * 127; d[o + 2] = 128; d[o + 3] = 255;
+        // blue channel = how far into the rim we are, used to mask the sharp edge over the soft centre
+        const rim = dist < bevel ? 1 - Math.max(0, dist) / bevel : 0;
+        // sample inwards: the rim shows a squeezed, bent view of what is just inside it
+        d[o] = 128 - nx * m * 127; d[o + 1] = 128 - ny * m * 127; d[o + 2] = Math.round(255 * Math.min(1, rim * 1.15)); d[o + 3] = 255;
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -682,18 +685,27 @@ const Glass = (() => {
     let f = el._glassFilter;
     if (!f) { f = document.createElementNS(NS, 'filter'); f.id = 'lg' + ++seq; defs.appendChild(f); el._glassFilter = f; }
     for (const [a, v] of Object.entries({ x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })) f.setAttribute(a, v);
-    const map = `<feImage href="${mapURL(w, h, r, bevel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>`;
+    const map = `<feImage href="${mapURL(w, h, r, bevel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="40" result="h0"/>
+      <feColorMatrix in="h0" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="heavy"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="s0"/>
+      <feColorMatrix in="s0" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="soft"/>`;
+      // the colour matrices set alpha back to 1, so the blur doesn't fade or streak at the panel edges
     const split = finePointer
-      ? `<feDisplacementMap in="SourceGraphic" in2="map" scale="${S * 1.1}" xChannelSelector="R" yChannelSelector="G" result="dr"/>
+      ? `<feDisplacementMap in="soft" in2="map" scale="${S * 1.1}" xChannelSelector="R" yChannelSelector="G" result="dr"/>
          <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cr"/>
-         <feDisplacementMap in="SourceGraphic" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="dg"/>
+         <feDisplacementMap in="soft" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="dg"/>
          <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cg"/>
-         <feDisplacementMap in="SourceGraphic" in2="map" scale="${S * 0.9}" xChannelSelector="R" yChannelSelector="G" result="db"/>
+         <feDisplacementMap in="soft" in2="map" scale="${S * 0.9}" xChannelSelector="R" yChannelSelector="G" result="db"/>
          <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cb"/>
          <feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen" result="refr"/>`
-      : `<feDisplacementMap in="SourceGraphic" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="refr"/>`;
-    f.innerHTML = map + split + `<feGaussianBlur in="refr" stdDeviation="2"/>`;
-    el.style.backdropFilter = `url(#${f.id}) blur(44px) saturate(175%) brightness(1.05)`;
+      : `<feDisplacementMap in="soft" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="refr"/>`;
+    // soft frosted centre, crisper refracted rim
+    f.innerHTML = map + split + `
+      <feColorMatrix in="map" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" result="edge"/>
+      <feComposite in="refr" in2="edge" operator="in" result="rimlight"/>
+      <feComposite in="rimlight" in2="heavy" operator="over"/>`;
+    el.style.backdropFilter = `url(#${f.id}) saturate(175%) brightness(1.05)`;
   }
 
   function apply() {
