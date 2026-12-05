@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aberfoyle River Outlook</title>
+<meta name="description" content="River levels, rainfall forecast and flood outlook for Aberfoyle, updated every 30 minutes.">
+<style>
+@font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-display: swap; src: url(fonts/cormorant-garamond-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 500; font-display: swap; src: url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 300; font-display: swap; src: url(fonts/inter-latin-300-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --bg: #09090a;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.07);
+  --glass-edge: rgba(255, 255, 255, 0.10);
+  --glass-hi: rgba(255, 255, 255, 0.16);
+  --text: #f1efec;
+  --text-2: rgba(241, 239, 236, 0.62);
+  --text-3: rgba(241, 239, 236, 0.42);
+  --hair: rgba(255, 255, 255, 0.10);
+  --grid: rgba(255, 255, 255, 0.07);
+  --surface: #141415;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --series-1: #4c9cf0;
+  --series-1-soft: rgba(76, 156, 240, 0.38);
+  --series-2: #2cc5a8;
+  --good: #22c55e;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #ef4b4c;
+  --link: #9fc8f6;
+  --serif: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+.stat .value, .day .rain, .bigval, .headline .title, h2 { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 300 16px/1.55 var(--sans); position: relative; }
+a { color: var(--link); text-decoration-color: rgba(159, 200, 246, 0.4); text-underline-offset: 3px; }
+b, strong { font-weight: 600; }
+.wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 22px 20px 56px; }
+header { text-shadow: 0 1px 10px rgba(0,0,0,0.7); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; margin-bottom: 26px; border-bottom: 1px solid var(--hair); }
+.brand { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 500; }
+.brand span { color: var(--text-3); margin-left: 10px; }
+#updated { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+h1 { position: absolute; left: -9999px; }
+h2 { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.1; margin: 2px 0 6px; letter-spacing: -0.005em; }
+h3 { font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); margin: 0 0 8px; }
+.eyebrow { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-3); font-weight: 500; }
+.muted { color: var(--text-2); }
+.small { font-size: 13px; }
+/* Liquid glass. Chromium browsers get real refraction (an SVG displacement
+   map per panel, built in JS below). Others get frosted blur with the same
+   rim lighting. */
+.card { position: relative; border-radius: 26px; padding: 22px; margin-bottom: 18px; isolation: isolate;
+  background: linear-gradient(150deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 40%, rgba(255,255,255,0.015) 70%, rgba(255,255,255,0.05) 100%), rgba(10,10,12,0.42);
+  border: 0;
+  -webkit-backdrop-filter: blur(56px) saturate(170%); backdrop-filter: blur(56px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255,255,255,0.45),
+    inset 0 -1px 0.5px rgba(255,255,255,0.12),
+    inset 1px 0 0.5px rgba(255,255,255,0.10),
+    inset -1px 0 0.5px rgba(255,255,255,0.06),
+    inset 0 18px 28px -22px rgba(255,255,255,0.22),
+    inset 0 -14px 24px -20px rgba(0,0,0,0.5),
+    0 1px 1px rgba(0,0,0,0.25),
+    0 24px 60px rgba(0,0,0,0.42); }
+/* specular rim: bright where the light catches the top left and bottom right edges */
+.card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none; z-index: 2;
+  background: linear-gradient(135deg, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.18) 18%, rgba(255,255,255,0.04) 45%, rgba(255,255,255,0.04) 62%, rgba(255,255,255,0.28) 88%, rgba(255,255,255,0.55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(90% 55% at 12% 0%, rgba(255,255,255,0.12), transparent 60%), radial-gradient(70% 45% at 100% 100%, rgba(255,255,255,0.05), transparent 60%); }
+html.refract .card { -webkit-backdrop-filter: none; }
+
+/* sharp coloured bubbles behind the glass */
+#bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(120% 90% at 50% 0%, #121216 0%, var(--bg) 70%); }
+#bg .blob { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; mix-blend-mode: screen;
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, currentColor 45%, white) 0%, currentColor 42%, color-mix(in srgb, currentColor 62%, black) 100%);
+  box-shadow: inset -6px -10px 24px rgba(0,0,0,0.25), inset 4px 6px 14px rgba(255,255,255,0.18);
+  opacity: 0.92; transition: color 2.4s ease, width 2.4s ease, height 2.4s ease, opacity 2.4s ease; }
+#bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(140% 100% at 50% 40%, transparent 45%, rgba(0,0,0,0.5) 100%); }
+.section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+
+/* headline */
+.headline { padding: 30px 30px 26px; border-color: rgba(255,255,255,0.14); }
+.headline .status { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(0,0,0,0.28); border: 1px solid var(--hair); }
+.headline .title { font-family: var(--serif); font-weight: 400; font-size: 54px; line-height: 1.02; letter-spacing: -0.015em; margin: 18px 0 0; }
+.headline .sub { margin: 12px 0 0; font-size: 18px; color: rgba(241,239,236,0.82); max-width: 46em; }
+.headline .sepa { margin-top: 18px; padding: 14px 16px; background: rgba(0,0,0,0.25); border: 1px solid var(--hair); border-radius: 14px; font-size: 14.5px; line-height: 1.55; }
+.headline .actions { margin-top: 18px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; align-items: center; }
+.btn { display: inline-block; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); color: var(--text); text-decoration: none; font-weight: 500; background: rgba(255,255,255,0.06); }
+.btn:hover { background: rgba(255,255,255,0.12); }
+.icon { flex: none; width: 26px; height: 26px; }
+.icon.sm { width: 16px; height: 16px; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.stat { margin: 0; padding: 18px 20px; }
+.stat .label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-2); font-weight: 500; }
+.stat .value { font-family: var(--serif); font-size: 46px; font-weight: 500; line-height: 1.05; margin-top: 8px; letter-spacing: -0.01em; }
+.stat .value .unit { font-family: var(--sans); font-size: 15px; font-weight: 400; color: var(--text-2); margin-left: 4px; }
+.stat .note { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+.trend { font-family: var(--sans); font-size: 13px; font-weight: 500; margin-left: 10px; color: var(--text-2); letter-spacing: 0.02em; }
+
+/* plan ahead */
+.days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.day { border: 1px solid var(--hair); border-radius: 16px; padding: 16px 14px 14px; background: rgba(0,0,0,0.22); position: relative; overflow: hidden; }
+.day::before { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 2px; border-radius: 0 0 2px 2px; background: var(--lvl-colour); box-shadow: 0 0 18px var(--lvl-colour); }
+.day .dname { font-weight: 500; font-size: 15px; }
+.day .ddate { font-size: 12px; color: var(--text-3); letter-spacing: 0.06em; text-transform: uppercase; }
+.day .rain { font-family: var(--serif); font-size: 36px; font-weight: 500; margin-top: 10px; line-height: 1; }
+.day .rain .unit { font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--text-2); }
+.day .risk { display: flex; gap: 7px; align-items: flex-start; margin-top: 12px; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.day .chance { font-size: 12px; color: var(--text-3); margin-top: 8px; line-height: 1.45; }
+.day.faded { opacity: 0.8; }
+.wetness { margin-top: 16px; font-size: 14px; color: var(--text-2); }
+.wetness b { color: var(--text); }
+
+/* charts */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-3); font-size: 11px; font-family: var(--sans); }
+.chart .gridline { stroke: var(--grid); }
+.chart .baseline { stroke: var(--hair); }
+.legend { display: flex; gap: 2px 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); margin: 2px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.sw.line { height: 2px; border-radius: 1px; }
+.sw.dash { height: 0; border-top: 2px dashed; width: 16px; background: none; }
+.tip { position: absolute; pointer-events: none; background: rgba(20,20,22,0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--glass-edge); border-radius: 10px; padding: 8px 11px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.45); white-space: nowrap; display: none; z-index: 2; }
+.chart-block + .chart-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hair); }
+
+/* tides */
+.tides { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tides th, .tides td { text-align: left; padding: 9px 4px; border-bottom: 1px solid var(--hair); }
+.tides th { font-weight: 500; color: var(--text-3); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+.size { display: inline-flex; align-items: center; gap: 6px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--hair); font-size: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.bigval { font-family: var(--serif); font-size: 40px; font-weight: 500; line-height: 1.05; }
+
+.sensors { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.sensors figure { margin: 0; background: rgba(0,0,0,0.25); border: 1px solid var(--hair); border-radius: 12px; padding: 8px; }
+.sensors img { width: 100%; height: auto; display: block; border-radius: 6px; filter: invert(0.9) hue-rotate(180deg) contrast(0.95); }
+.sensors figcaption { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); margin-top: 6px; }
+
+details { border-top: 1px solid var(--hair); padding: 13px 0; }
+details:first-of-type { border-top: 0; }
+summary { cursor: pointer; font-weight: 500; list-style: none; display: flex; justify-content: space-between; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--text-3); font-weight: 300; font-size: 20px; line-height: 1; }
+details[open] summary::after { content: "\2212"; }
+details p, details ul { margin: 10px 0 0; font-size: 15px; color: var(--text-2); }
+footer { font-size: 12px; color: var(--text-3); margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.errors { font-size: 13px; color: var(--text-3); }
+table.data { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.data td, table.data th { padding: 5px 6px; border-bottom: 1px solid var(--hair); text-align: left; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card { background: rgba(28, 28, 30, 0.92); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card { background: #161618; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 16px 14px 40px; }
+  header { margin-bottom: 18px; }
+  .card { padding: 18px; border-radius: 18px; }
+  .headline { padding: 22px 20px; }
+  .headline .title { font-size: 40px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stats .stat:last-child { grid-column: span 2; }
+  .stat .value { font-size: 38px; }
+  .days { grid-template-columns: 1fr; }
+  .day { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+  .day .rain { margin-top: 0; grid-row: span 2; text-align: right; }
+  .day .risk, .day .chance { grid-column: 1; }
+  .two { grid-template-columns: 1fr; }
+  h2 { font-size: 27px; }
+  .brand span { display: none; }
+  .stat .trend { display: block; margin: 4px 0 0; }
+}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<div class="wrap" id="app">
+  <header>
+    <h1>Aberfoyle River Outlook</h1>
+    <div class="brand">Aberfoyle River Outlook<span>River Forth &amp; Duchray Water</span></div>
+    <div id="updated">Loading</div>
+  </header>
+  <div id="content"></div>
+</div>
+
+<script>
+const LEVELS = [
+  { key: 'low', colour: 'var(--good)', name: 'No flooding expected', short: 'All clear' },
+  { key: 'possible', colour: 'var(--warning)', name: 'River high, flooding possible', short: 'Watch' },
+  { key: 'chance', colour: 'var(--serious)', name: 'Real chance of flooding', short: 'Be prepared' },
+  { key: 'likely', colour: 'var(--critical)', name: 'Flooding likely', short: 'Flooding' },
+];
+const TZ = 'Europe/London';
+const fmt = (ms, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, ...opts }).format(new Date(ms));
+const time = (ms) => fmt(ms, { hour: '2-digit', minute: '2-digit' });
+const dayName = (ms) => fmt(ms, { weekday: 'long' });
+const dayShort = (ms) => fmt(ms, { weekday: 'short', day: 'numeric', month: 'short' });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (p) => p < 0.01 ? 'under 1%' : p > 0.95 ? 'over 95%' : Math.round(p * 100) + '%';
+
+function icon(level, cls = '') {
+  // shape differs by level so the colour is never carrying meaning alone
+  const c = LEVELS[level].colour;
+  const shapes = [
+    `<circle cx="12" cy="12" r="10" fill="${c}"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `<circle cx="12" cy="12" r="10" fill="${c}"/><rect x="10.8" y="6" width="2.4" height="8" rx="1.2" fill="#191919"/><circle cx="12" cy="17.5" r="1.5" fill="#191919"/>`,
+    `<path d="M12 2.5l10 18H2z" fill="${c}" stroke-linejoin="round"/><rect x="10.8" y="9" width="2.4" height="6.5" rx="1.2" fill="#191919"/><circle cx="12" cy="18" r="1.4" fill="#191919"/>`,
+    `<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="${c}"/><rect x="10.8" y="6.5" width="2.4" height="8" rx="1.2" fill="#fff"/><circle cx="12" cy="17.5" r="1.5" fill="#fff"/>`,
+  ];
+  return `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${shapes[level]}</svg>`;
+}
+
+function trendText(t) {
+  return { rising: '&#9650; rising', falling: '&#9660; falling', steady: '&#9654; steady' }[t] || '';
+}
+
+let DATA = null;
+
+async function load() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    DATA = await r.json();
+    render(DATA);
+  } catch (e) {
+    document.getElementById('content').innerHTML = `<div class="card">Couldn't load the latest data. Check <a href="https://floodline.sepa.org.uk/live-flood-information/info/group-id/27335/">SEPA Floodline for Aberfoyle</a>.</div>`;
+  }
+}
+
+function render(d) {
+  const ageMin = Math.round((Date.now() - d.generated) / 60000);
+  document.getElementById('updated').innerHTML = `Updated ${time(d.generated)}, ${fmt(d.generated, { weekday: 'short', day: 'numeric', month: 'short' })}` + (ageMin > 90 ? ` <b style="color:var(--critical)">(${Math.round(ageMin / 60)} hours old)</b>` : '');
+  const h = d.headline;
+  const ren = d.river.renagour, ard = d.river.lochArd;
+  const t = d.model.thresholds;
+
+  let html = '';
+
+  // Headline
+  html += `<section class="card headline" aria-live="polite">
+      <div class="status">${icon(h.level, 'sm')}<span>${LEVELS[h.level].short}</span></div>
+      <div class="title">${esc(h.title)}</div>
+      <p class="sub">${esc(h.sub)}</p>
+      ${d.warning.message ? `<div class="sepa"><b>SEPA:</b> ${esc(d.warning.message)}${d.warning.updated ? ` <span class="muted">(${esc(d.warning.updated)})</span>` : ''}</div>` : ''}
+      ${d.metOffice?.length ? `<div class="sepa"><b>Met Office:</b> ${d.metOffice.map((m) => `<a href="${esc(m.link)}">${esc(m.description || m.title)}</a>`).join('<br>')}</div>` : ''}
+      <div class="actions">
+        <a class="btn" href="${esc(d.warning.url)}">SEPA Floodline for Aberfoyle</a>
+        <span class="muted">Floodline 0345 988 1188, quick dial 23143</span>
+      </div>
+  </section>`;
+
+  // Stats
+  const since = ren.highestSince === 'record' ? 'Highest since records began (2015)' : ren.highestSince ? `Highest since ${fmt(ren.highestSince, { month: 'short', year: 'numeric' })}` : '';
+  const g24 = (d.rain.gauge || []).filter(([ts]) => ts > d.generated - 24 * 36e5).reduce((a, [, v]) => a + v, 0);
+  html += `<div class="stats">
+    <div class="stat card"><div class="label">Duchray Water at Aberfoyle</div>
+      <div class="value">${ren.latest ? ren.latest.v.toFixed(2) : '-'}<span class="unit">m</span>${ren.latest ? `<span class="trend">${trendText(ren.latest.trend)}</span>` : ''}</div>
+      <div class="note">${ren.latest ? `${time(ren.latest.t)}. Flood warning level about ${t.warning} m${since && ren.latest.v >= t.high ? `. ${since}` : ''}` : 'No recent reading'}</div></div>
+    <div class="stat card"><div class="label">Loch Ard</div>
+      <div class="value">${ard.latest ? ard.latest.v.toFixed(2) : '-'}<span class="unit">m</span>${ard.latest ? `<span class="trend">${trendText(ard.latest.trend)}</span>` : ''}</div>
+      <div class="note">${ard.latest ? `${time(ard.latest.t)}. Slow to rise and slow to fall` : 'No recent reading'}</div></div>
+    <div class="stat card"><div class="label">Rain in the last 24 hours</div>
+      <div class="value">${g24.toFixed(0)}<span class="unit">mm</span></div>
+      <div class="note">SEPA rain gauge at High Corrie, Gartmore</div></div>
+  </div>`;
+
+  // Plan ahead
+  const o = d.outlook;
+  html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Next five days</div><h2>Plan ahead</h2><div class="muted small">Chance of the river reaching flood warning level, from the rainfall forecast for the hills above Aberfoyle</div></div></div>
+    <div class="days">${o.days.map((day, i) => { const lv = i === 0 ? Math.max(day.level, h.level) : day.level; const now0 = i === 0 && h.level > day.level; return `<div class="day${i >= 3 ? ' faded' : ''}" style="--lvl-colour:${LEVELS[lv].colour}">
+      <div><div class="dname">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayName(day.start)}</div><div class="ddate">${fmt(day.start, { day: 'numeric', month: 'short' })}</div></div>
+      <div class="rain">${day.rain.toFixed(0)}<span class="unit"> mm rain</span></div>
+      <div class="risk">${icon(lv, 'sm')}<span>${now0 ? esc(h.title) : LEVELS[lv].name}</span></div>
+      <div class="chance">${now0 ? 'Based on the river now. ' : ''}From rain forecast: flood warning level ${pct(day.pWarn)}, river high ${pct(day.pHigh)}${i >= 3 ? '. Less certain this far ahead' : ''}</div>
+    </div>`; }).join('')}</div>
+    ${o.wetness ? `<div class="wetness"><b>${esc(o.wetness.text)}:</b> ${Math.round(o.wetness.mm)} mm of rain over the hills in the last 8 days. The wetter the ground, the less rain it takes to flood.</div>` : ''}
+    ${d.snow?.flag ? `<div class="wetness">${icon(1, 'sm')} <b>Snowmelt:</b> about ${d.snow.snowpackMm} mm of water may be lying as snow on the hills, and a thaw is forecast. The outlook above doesn't include snowmelt, so it may be too low.</div>` : ''}
+  </section>`;
+
+  // River chart
+  html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Last five days</div><h2>River level and rain</h2><div class="muted small">Last 5 days and the next 2 days of forecast rain. Hover or tap for values.</div></div></div>
+    <div class="chart-block"><h3>Duchray Water at Renagour Bridge, Aberfoyle</h3>
+    <div class="legend"><span><i class="sw line" style="background:var(--series-1)"></i>River level (m)</span><span><i class="sw dash" style="border-color:var(--critical)"></i>Flood warning level</span><span><i class="sw dash" style="border-color:var(--warning)"></i>River high</span></div>
+    <div class="chart" id="chart-level"></div></div>
+    <div class="chart-block"><h3>Rain</h3>
+    <div class="legend"><span><i class="sw" style="background:var(--series-1)"></i>Measured, High Corrie gauge (mm per hour)</span><span><i class="sw" style="background:var(--series-1-soft)"></i>Forecast over the hills (mm per hour)</span></div>
+    <div class="chart" id="chart-rain"></div></div>
+    <div class="chart-block"><h3>Loch Ard</h3>
+    <div class="chart" id="chart-ard"></div></div>
+  </section>`;
+
+  // Stirling
+  const s = d.stirling;
+  if (s) {
+    const cf = s.craigforth;
+    const cfState = cf.percentile == null ? '' : cf.percentile >= 0.95 ? 'very high' : cf.percentile >= 0.75 ? 'high' : 'normal';
+    const sizeLabel = (x) => x >= 0.75 ? 'Big (spring)' : x >= 0.4 ? 'Medium' : 'Small (neap)';
+    const hws = s.events.filter((e) => e.type === 'HW' && e.t > d.generated - 2 * 36e5).slice(0, 6);
+    html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Tidal Forth</div><h2>Stirling and the tides</h2><div class="muted small">The tide reaches just above Stirling. Flooding there is worst when a big tide meets a high river.</div></div></div>
+      <div class="two">
+        <div>
+          <h3>High tides at Stirling (approx.)</h3>
+          <table class="tides"><thead><tr><th>When</th><th>Tide size</th></tr></thead><tbody>
+            ${hws.map((e) => `<tr><td>${fmt(e.t, { weekday: 'short' })} ${time(e.t)}</td><td><span class="size">${sizeLabel(e.size)}</span></td></tr>`).join('')}
+          </tbody></table>
+          <p class="small muted">From the Open-Meteo marine model for the Forth at Leith, plus ${s.offsetMinutes} minutes for Stirling. Times could be out by half an hour or so, and wind and air pressure can push tides higher or lower than predicted.</p>
+        </div>
+        <div>
+          <h3>River Forth at Craigforth, Stirling</h3>
+          <div class="bigval">${cf.latest ? cf.latest.v.toFixed(2) + ' m' : '-'} <span class="trend">${cf.latest ? trendText(cf.latest.trend) : ''}</span></div>
+          <p class="small">${cf.percentile != null ? `That's <b>${cfState}</b> - higher than on ${Math.round(cf.percentile * 100)}% of days in the last 10 years.` : ''}
+          ${cfState && cfState !== 'normal' && hws.some((e) => e.size >= 0.75) ? ' <b>A big tide is due while the river is high, so low-lying riverside areas in Stirling are more at risk.</b>' : ''}</p>
+          <h3 style="margin-top:18px">Predicted tide</h3>
+          <div class="chart" id="chart-tide"></div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // Council sensors
+  const sensors = [
+    ['Aberfoyle', 'c5101511a7e41b199d1f3b0c393495b9bd456b7c'],
+    ['Aberfoyle Primary', '4ba7e14e80cdf3e729d44f48b9ca995c7fe11010'],
+    ['Duchray Water', 'c69c2442bd3c7e978c9ae06a240fdca11610f7e4'],
+    ['Loch Ard', '5abaf864e111bf086db106a133307bd2a803a060'],
+  ];
+  html += `<section class="card"><div class="section-head"><div><div class="eyebrow">Live sensors</div><h2>Stirling Council river sensors</h2><div class="muted small">Last 24 hours, straight from the council's sensors. <a href="https://stirling-council.maps.arcgis.com/apps/instant/basic/index.html?appid=90d758c7631843848a01caeb39aa7b31&center=-4.4258;56.2132&level=-1">Open the council map</a></div></div></div>
+    <div class="sensors">${sensors.map(([n, id]) => `<figure><img loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'small',style:'color:rgba(241,239,236,.42);padding:20px 4px',textContent:'Sensor chart unavailable'}))" alt="Council sensor chart for ${n}, last 24 hours" src="https://timeview.hydro-int.com/${id}/1_day.png?t=${Math.floor(d.generated / 6e5)}" width="300" height="80"><figcaption>${n}</figcaption></figure>`).join('')}</div>
+  </section>`;
+
+  // Explainer
+  html += `<section class="card"><div class="eyebrow">About</div><h2 style="margin-bottom:10px">How this works</h2>
+    <details><summary>Where the numbers come from</summary>
+      <p>River levels and the rain gauge are SEPA's own gauges (Renagour Bridge on the Duchray Water, Loch Ard, Craigforth and the High Corrie rain gauge). The rainfall forecast is the UK Met Office model via Open-Meteo, averaged over three points on the hills that drain into Aberfoyle. Flood warnings come from SEPA Floodline. This page refreshes itself every 30 minutes.</p></details>
+    <details><summary>How the outlook is worked out</summary>
+      <p>We compared ${esc(d.model.trainedOn)} of forecast-model rainfall with the daily peak level at Renagour Bridge. The outlook uses three things: rain forecast for the day, rain in the 24 hours before, and rain over the week before that (how wet the ground is). Every SEPA flood warning for Aberfoyle since late 2025 has come when Renagour passed about ${t.warning} m, so that's what "flood warning level" means here. "River high" is ${t.high} m.</p>
+      <p>On past data, days given under a 5% chance almost never reached flood warning level, and days given over 50% did nearly 9 times in 10. Real forecasts are less certain than the past data, especially more than 2 days ahead, and the outlook doesn't account for snowmelt or for the river already being high when the rain starts.</p></details>
+    <details><summary>Why there's no tide information for Aberfoyle</summary>
+      <p>The tide reaches just above Stirling. Aberfoyle's river is about 19 m above sea level, well above the height any tide reaches. We checked SEPA's gauges in a dry spell (April to May 2025). SEPA's tide gauge at Musselburgh shows the 12.4 hour tidal rhythm clearly, at 33 times the background noise. Craigforth (Stirling), Gargunnock, Renagour Bridge and Loch Ard show none.</p>
+      <p>Rises at Aberfoyle follow the rain. A band of rain lifts the river over a few hours and it falls more slowly over the next day or so, which in a run of wet days can feel like a daily rhythm. A tidal rhythm would peak twice a day, about 50 minutes later each day.</p></details>
+    <details><summary>Important</summary>
+      <p>This is a community tool, not an official warning service. Always follow SEPA flood warnings and advice from the emergency services. Sign up for free SEPA Floodline warnings at <a href="https://floodlinescotland.org.uk/">floodlinescotland.org.uk</a>.</p></details>
+    <details><summary>Data table</summary>
+      <table class="data"><thead><tr><th>Day</th><th>Rain forecast (mm)</th><th>Rain day before (mm)</th><th>Rain week before (mm)</th><th>Chance of flood warning level</th><th>Chance of river high</th></tr></thead>
+      <tbody>${o.days.map((day) => `<tr><td>${dayShort(day.start)}</td><td>${day.rain}</td><td>${day.rainBefore}</td><td>${day.wetness}</td><td>${pct(day.pWarn)}</td><td>${pct(day.pHigh)}</td></tr>`).join('')}</tbody></table></details>
+    ${Object.keys(d.errors || {}).length ? `<p class="errors">Some sources didn't respond on the last update: ${Object.keys(d.errors).join(', ')}.</p>` : ''}
+  </section>
+  <footer>Data: SEPA (Open Government Licence), Met Office forecasts and marine tide model via Open-Meteo (CC BY 4.0), Stirling Council, Met Office warnings. <a href="history.csv">Download the forecast log</a>.</footer>`;
+
+  document.getElementById('content').innerHTML = html;
+  document.body.dataset.level = h.level;
+  Glass.apply();
+  Blobs.setMood(h.level, ren.latest ? ren.latest.v / t.warning : 0.3);
+  drawCharts(d);
+}
+
+// ---------------------------------------------------------------------------
+// Charts: plain SVG, one shared time axis, one y-axis per chart
+// ---------------------------------------------------------------------------
+function drawCharts(d) {
+  const t0 = d.generated - 5 * 24 * 36e5;
+  const t1 = d.generated + 48 * 36e5;
+  const thr = d.model.thresholds;
+  const ren = d.river.renagour.series;
+  const maxLvl = Math.max(thr.warning + 0.3, ...ren.map((p) => p[1] + 0.1));
+  lineChart('chart-level', {
+    t0, t1, now: d.generated, height: 200, series: ren, yMin: 0, yMax: Math.ceil(maxLvl * 2) / 2, unit: 'm',
+    refs: [{ v: thr.warning, colour: 'var(--critical)', label: 'Flood warning level' }, { v: thr.high, colour: 'var(--warning)', label: 'River high' }],
+  });
+  const gauge = (d.rain.gauge || []).filter(([t]) => t >= t0 && t <= d.generated);
+  const fc = (d.rain.catchment || []).filter(([t]) => t > d.generated - 36e5 && t <= t1);
+  barChart('chart-rain', { t0, t1, now: d.generated, height: 130, groups: [{ data: gauge, colour: 'var(--series-1)', name: 'Measured' }, { data: fc, colour: 'var(--series-1-soft)', name: 'Forecast' }], unit: 'mm' });
+  const ard = d.river.lochArd.series;
+  if (ard.length) {
+    const vals = ard.map((p) => p[1]);
+    const lo = Math.floor((Math.min(...vals) - 0.1) * 10) / 10, hi = Math.ceil((Math.max(...vals) + 0.1) * 10) / 10;
+    lineChart('chart-ard', { t0, t1, now: d.generated, height: 110, series: ard, yMin: lo, yMax: hi, unit: 'm', refs: [] });
+  }
+  if (d.stirling) {
+    const c = d.stirling.curve;
+    lineChart('chart-tide', { t0: c[0][0], t1: c[c.length - 1][0], now: d.generated, height: 120, series: c, yMin: Math.floor(Math.min(...c.map((p) => p[1]))), yMax: Math.ceil(Math.max(...c.map((p) => p[1]))), unit: 'm', refs: [], label: 'Predicted tide (m)', dayTicks: true, colour: 'var(--series-2)' });
+  }
+}
+
+function frame(id, height) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const W = el.clientWidth || 600;
+  const m = { l: 40, r: 10, t: 8, b: 22 };
+  return { el, W, H: height, m, iw: W - m.l - m.r, ih: height - m.t - m.b };
+}
+
+function timeTicks(t0, t1) {
+  // local midnights between t0 and t1
+  const ticks = [];
+  for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) {
+    if (fmt(t, { hour: '2-digit', hourCycle: 'h23' }) === '00') ticks.push(t);
+  }
+  return ticks;
+}
+
+function axes(f, x, y, yTicks, t0, t1, now, unit) {
+  let s = '';
+  for (const v of yTicks) s += `<line class="gridline" x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${f.m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}${v === yTicks[yTicks.length - 1] ? ' ' + unit : ''}</text>`;
+  for (const t of timeTicks(t0, t1)) s += `<line class="gridline" x1="${x(t)}" x2="${x(t)}" y1="${f.m.t}" y2="${f.H - f.m.b}"/><text x="${x(t) + 4}" y="${f.H - 6}">${fmt(t, { weekday: 'short' })}</text>`;
+  if (now >= t0 && now <= t1) s += `<line x1="${x(now)}" x2="${x(now)}" y1="${f.m.t}" y2="${f.H - f.m.b}" stroke="var(--text-2)" stroke-width="1"/><text x="${x(now) - 4}" y="${f.m.t + 11}" text-anchor="end" style="font-weight:600">Now</text>`;
+  s += `<line class="baseline" x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${f.H - f.m.b}" y2="${f.H - f.m.b}"/>`;
+  return s;
+}
+
+function niceTicks(lo, hi, n = 4) {
+  const span = hi - lo;
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20].find((s) => span / s <= n) || 50;
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(2));
+  return out;
+}
+
+function lineChart(id, o) {
+  const f = frame(id, o.height);
+  if (!f) return;
+  const x = (t) => f.m.l + ((t - o.t0) / (o.t1 - o.t0)) * f.iw;
+  const y = (v) => f.m.t + (1 - (v - o.yMin) / (o.yMax - o.yMin)) * f.ih;
+  const colour = o.colour || 'var(--series-1)';
+  let s = axes(f, x, y, niceTicks(o.yMin, o.yMax), o.t0, o.t1, o.now, o.unit);
+  for (const r of o.refs) s += `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.colour}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${f.m.l + 4}" y="${y(r.v) - 5}" text-anchor="start" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${r.label} ${r.v} m</text>`;
+  const pts = o.series.filter(([t]) => t >= o.t0 && t <= o.t1);
+  if (pts.length) {
+    let dpath = '', prev = null;
+    for (const [t, v] of pts) { dpath += (prev && t - prev > 3 * 36e5 ? 'M' : dpath ? 'L' : 'M') + x(t).toFixed(1) + ',' + y(v).toFixed(1); prev = t; }
+    s += `<path d="${dpath}" fill="none" stroke="${colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = pts[pts.length - 1];
+    if (!o.dayTicks) s += `<circle cx="${x(last[0])}" cy="${y(last[1])}" r="4" fill="${colour}" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+  s += `<line class="hover-x" y1="${f.m.t}" y2="${f.H - f.m.b}" stroke="var(--text-2)" stroke-dasharray="2 3" style="display:none"/><circle class="hover-dot" r="5" fill="${colour}" stroke="var(--surface)" stroke-width="2" style="display:none"/>`;
+  f.el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" height="${f.H}" role="img" aria-label="${esc(o.label || 'Level')} chart">${s}<rect x="${f.m.l}" y="0" width="${f.iw}" height="${f.H}" fill="transparent" class="hit"/></svg><div class="tip"></div>`;
+  hover(f, x, (t) => nearest(pts, t, 2 * 36e5), (p) => `<b>${p[1].toFixed(2)} ${o.unit}</b><br>${fmt(p[0], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`, (p) => [x(p[0]), y(p[1])]);
+}
+
+function barChart(id, o) {
+  const f = frame(id, o.height);
+  if (!f) return;
+  const all = o.groups.flatMap((g) => g.data);
+  const yMax = Math.max(2, Math.ceil(Math.max(0, ...all.map((p) => p[1])) + 0.5));
+  const x = (t) => f.m.l + ((t - o.t0) / (o.t1 - o.t0)) * f.iw;
+  const y = (v) => f.m.t + (1 - v / yMax) * f.ih;
+  const bw = Math.max(1, f.iw / ((o.t1 - o.t0) / 36e5) - 1);
+  let s = axes(f, x, y, niceTicks(0, yMax, 3), o.t0, o.t1, o.now, o.unit);
+  for (const g of o.groups) for (const [t, v] of g.data) {
+    if (!(v > 0)) continue;
+    const h = Math.max(1, f.H - f.m.b - y(v));
+    s += `<rect x="${x(t).toFixed(1)}" y="${(f.H - f.m.b - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(2, bw / 2)}" fill="${g.colour}"/>`;
+  }
+  s += `<line class="hover-x" y1="${f.m.t}" y2="${f.H - f.m.b}" stroke="var(--text-2)" stroke-dasharray="2 3" style="display:none"/>`;
+  f.el.innerHTML = `<svg viewBox="0 0 ${f.W} ${f.H}" height="${f.H}" role="img" aria-label="Rainfall chart">${s}<rect x="${f.m.l}" y="0" width="${f.iw}" height="${f.H}" fill="transparent" class="hit"/></svg><div class="tip"></div>`;
+  const merged = o.groups.flatMap((g) => g.data.map((p) => [p[0], p[1], g.name]));
+  hover(f, x, (t) => nearest(merged, t, 36e5), (p) => `<b>${p[1].toFixed(1)} mm</b> ${p[2].toLowerCase()}<br>${fmt(p[0], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`, (p) => [x(p[0]) + bw / 2, null]);
+}
+
+function nearest(pts, t, maxGap) {
+  let best = null, bd = Infinity;
+  for (const p of pts) { const dd = Math.abs(p[0] - t); if (dd < bd) { bd = dd; best = p; } }
+  return bd <= maxGap ? best : null;
+}
+
+function hover(f, x, find, label, pos) {
+  const svg = f.el.querySelector('svg'), tip = f.el.querySelector('.tip');
+  const line = svg.querySelector('.hover-x'), dot = svg.querySelector('.hover-dot');
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * (f.W / r.width);
+    const t0 = f.m.l, t = cx;
+    const p = find(invert(t));
+    if (!p) return out();
+    const [px, py] = pos(p);
+    line.setAttribute('x1', px); line.setAttribute('x2', px); line.style.display = '';
+    if (dot && py != null) { dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.style.display = ''; }
+    tip.innerHTML = label(p); tip.style.display = 'block';
+    const left = (px / f.W) * r.width;
+    tip.style.left = Math.min(r.width - tip.offsetWidth, Math.max(0, left - tip.offsetWidth / 2)) + 'px';
+    tip.style.top = '-6px';
+    tip.style.transform = 'translateY(-100%)';
+  };
+  const out = () => { line.style.display = 'none'; if (dot) dot.style.display = 'none'; tip.style.display = 'none'; };
+  const invert = (px) => { const a = x(0), b = x(1); return (px - a) / (b - a); };
+  svg.addEventListener('mousemove', move);
+  svg.addEventListener('touchstart', move, { passive: true });
+  svg.addEventListener('touchmove', move, { passive: true });
+  svg.addEventListener('mouseleave', out);
+}
+
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => DATA && drawCharts(DATA), 150); });
+setInterval(load, 10 * 60 * 1000);
+// ---------------------------------------------------------------------------
+// Background: coloured blobs drifting behind the glass. Colours and energy
+// follow the flood status and the live river level; they part around the
+// cursor or finger, and one soft light follows it.
+// ---------------------------------------------------------------------------
+const Blobs = (() => {
+  const PALETTES = [
+    ['#1e6fd9', '#0fa3a0', '#3d4fe0', '#0c86a8', '#2a9df4', '#5a3fd6'],
+    ['#e3a21a', '#1e6fd9', '#d9781c', '#0fa3a0', '#f2c14e', '#2a9df4'],
+    ['#f2702a', '#d9461e', '#e3a21a', '#b8321e', '#ff8a3d', '#c2552b'],
+    ['#ff5a1f', '#e02d2d', '#ff7a29', '#b31f3a', '#ff3b2f', '#ff9a3c'],
+  ];
+  const bg = document.getElementById('bg');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SIZES = [0.32, 0.24, 0.19, 0.15, 0.12];
+  const N = SIZES.length;
+  const blobs = [];
+  let W = innerWidth, H = innerHeight;
+  let energy = 0.5, target = 0.5, level = 0;
+  const ptr = { x: W * 0.7, y: H * 0.3, active: false, last: 0 };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function make(i, isCursor) {
+    const el = document.createElement('div');
+    el.className = 'blob';
+    bg.appendChild(el);
+    return {
+      el, isCursor,
+      f: [rnd(0.05, 0.11), rnd(0.04, 0.09), rnd(0.03, 0.07), rnd(0.05, 0.1)],
+      p: [rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)],
+      size: SIZES[i] || 0.2, x: W * rnd(0.1, 0.9), y: H * rnd(0.1, 0.9), px: 0, py: 0,
+    };
+  }
+  for (let i = 0; i < N; i++) blobs.push(make(i, false));
+  const light = make(N, true);
+  light.size = 0.12;
+  blobs.push(light);
+
+  function paint() {
+    const pal = PALETTES[level];
+    const m = Math.max(W, H);
+    blobs.forEach((b, i) => {
+      b.el.style.color = b.isCursor ? pal[0] : pal[i % pal.length];
+      const grow = 1 + 0.08 * level;
+      const d = Math.round(m * b.size * grow);
+      b.el.style.width = d + 'px';
+      b.el.style.height = d + 'px';
+      b.d = d;
+      b.el.style.opacity = b.isCursor ? (ptr.active ? 0.95 : 0) : (0.72 + 0.05 * level);
+    });
+  }
+
+  function setMood(lv, riverFrac) {
+    level = Math.max(0, Math.min(3, lv | 0));
+    const r = Math.max(0.15, Math.min(1.4, riverFrac || 0));
+    target = 0.16 + 0.09 * level + 0.12 * r; // calm ~0.2 .. stormy ~0.6
+    paint();
+    if (reduce) frame(performance.now(), true);
+  }
+
+  let t = 0, prev = performance.now();
+  function frame(now, once) {
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    energy += (target - energy) * 0.01;
+    t += dt * energy;
+    const R = Math.min(W, H) * 0.45;
+    if (ptr.active && now - ptr.last > 4000) { ptr.active = false; paint(); }
+    for (const b of blobs) {
+      let x, y;
+      if (b.isCursor) {
+        b.x += (ptr.x - b.x) * 0.035;
+        b.y += (ptr.y - b.y) * 0.035;
+        x = b.x; y = b.y;
+      } else {
+        // smooth wandering path built from slow sines, wobblier at higher levels
+        const wob = 1 + 0.08 * level;
+        x = W * (0.5 + 0.47 * Math.sin(t * b.f[0] * 6 + b.p[0]) * Math.cos(t * b.f[1] * 4 * wob + b.p[1]));
+        y = H * (0.5 + 0.46 * Math.sin(t * b.f[2] * 6 * wob + b.p[2]) * Math.cos(t * b.f[3] * 4 + b.p[3]));
+        // part around the pointer
+        let tx = 0, ty = 0;
+        if (ptr.active) {
+          const dx = x - ptr.x, dy = y - ptr.y, dist = Math.hypot(dx, dy) || 1;
+          if (dist < R) { const k = (R - dist) / R; tx = (dx / dist) * k * R * 0.35; ty = (dy / dist) * k * R * 0.35; }
+        }
+        b.px += (tx - b.px) * 0.025;
+        b.py += (ty - b.py) * 0.025;
+        x += b.px; y += b.py;
+      }
+      b.el.style.transform = `translate3d(${(x - b.d / 2).toFixed(1)}px, ${(y - b.d / 2).toFixed(1)}px, 0)`;
+    }
+    if (!once && !reduce) requestAnimationFrame(frame);
+  }
+
+  const move = (e) => {
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.last = performance.now();
+    if (!ptr.active) { ptr.active = true; light.x = ptr.x; light.y = ptr.y; paint(); }
+  };
+  if (!reduce) {
+    addEventListener('pointermove', move, { passive: true });
+    addEventListener('pointerdown', move, { passive: true });
+    document.addEventListener('pointerleave', () => { ptr.active = false; paint(); });
+  }
+  addEventListener('resize', () => { W = innerWidth; H = innerHeight; paint(); });
+
+  paint();
+  if (reduce) frame(performance.now(), true); else requestAnimationFrame(frame);
+  return { setMood };
+})();
+
+// ---------------------------------------------------------------------------
+// Liquid glass refraction (Chromium browsers). Each panel gets an SVG filter
+// whose displacement map bends the background near the rounded edges, like
+// light through the thick edge of a glass slab, with a slight prism split of
+// the colours. Other browsers keep the frosted blur from the CSS.
+// ---------------------------------------------------------------------------
+const Glass = (() => {
+  const brands = navigator.userAgentData?.brands || [];
+  const chromium = brands.some((b) => /Chromium/i.test(b.brand));
+  const enabled = chromium && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
+  const finePointer = matchMedia('(pointer: fine)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
+  svg.style.position = 'absolute';
+  const defs = document.createElementNS(NS, 'defs');
+  svg.appendChild(defs);
+  document.body.appendChild(svg);
+  if (enabled) document.documentElement.classList.add('refract');
+  let seq = 0, raf = 0;
+  const pending = new Set();
+  const ro = enabled ? new ResizeObserver((es) => { for (const e of es) pending.add(e.target); if (!raf) raf = requestAnimationFrame(flush); }) : null;
+  function flush() { raf = 0; for (const el of pending) build(el); pending.clear(); }
+
+  function mapURL(w, h, r, bevel) {
+    const k = 0.5; // half resolution is plenty, the filter stretches it
+    const cw = Math.max(2, Math.round(w * k)), ch = Math.max(2, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const ctx = c.getContext('2d'); const img = ctx.createImageData(cw, ch); const d = img.data;
+    const hw = w / 2, hh = h / 2;
+    for (let j = 0; j < ch; j++) {
+      const y = (j + 0.5) / k;
+      for (let i = 0; i < cw; i++) {
+        const x = (i + 0.5) / k;
+        const px = x - hw, py = y - hh;
+        const qx = Math.abs(px) - (hw - r), qy = Math.abs(py) - (hh - r);
+        const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+        const dist = -sd; // distance in from the edge
+        let nx = 0, ny = 0;
+        if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; nx = (qx / l) * Math.sign(px); ny = (qy / l) * Math.sign(py); }
+        else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+        let m = 0;
+        if (dist < bevel) { const t = 1 - Math.max(0, dist) / bevel; m = t * t * (3 - 2 * t) * t; }
+        const o = (j * cw + i) * 4;
+        // blue channel = how far into the rim we are, used to mask the sharp edge over the soft centre
+        const rim = dist < bevel ? 1 - Math.max(0, dist) / bevel : 0;
+        // sample inwards: the rim shows a squeezed, bent view of what is just inside it
+        d[o] = 128 - nx * m * 127; d[o + 1] = 128 - ny * m * 127; d[o + 2] = Math.round(255 * Math.min(1, rim * 1.15)); d[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c.toDataURL();
+  }
+
+  function build(el) {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    const key = w + 'x' + h;
+    if (el.dataset.glassKey === key) return;
+    el.dataset.glassKey = key;
+    const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 24;
+    const bevel = Math.min(42, Math.min(w, h) * 0.28);
+    const S = Math.round(bevel * 2.6); // pixels of bend at the very rim
+    let f = el._glassFilter;
+    if (!f) { f = document.createElementNS(NS, 'filter'); f.id = 'lg' + ++seq; defs.appendChild(f); el._glassFilter = f; }
+    for (const [a, v] of Object.entries({ x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })) f.setAttribute(a, v);
+    const map = `<feImage href="${mapURL(w, h, r, bevel)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="40" result="h0"/>
+      <feColorMatrix in="h0" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="heavy"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="s0"/>
+      <feColorMatrix in="s0" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 1" result="soft"/>`;
+      // the colour matrices set alpha back to 1, so the blur doesn't fade or streak at the panel edges
+    const split = finePointer
+      ? `<feDisplacementMap in="soft" in2="map" scale="${S * 1.1}" xChannelSelector="R" yChannelSelector="G" result="dr"/>
+         <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cr"/>
+         <feDisplacementMap in="soft" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="dg"/>
+         <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cg"/>
+         <feDisplacementMap in="soft" in2="map" scale="${S * 0.9}" xChannelSelector="R" yChannelSelector="G" result="db"/>
+         <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cb"/>
+         <feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen" result="refr"/>`
+      : `<feDisplacementMap in="soft" in2="map" scale="${S}" xChannelSelector="R" yChannelSelector="G" result="refr"/>`;
+    // soft frosted centre, crisper refracted rim
+    f.innerHTML = map + split + `
+      <feColorMatrix in="map" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" result="edge"/>
+      <feComposite in="refr" in2="edge" operator="in" result="rimlight"/>
+      <feComposite in="rimlight" in2="heavy" operator="over"/>`;
+    el.style.backdropFilter = `url(#${f.id}) saturate(175%) brightness(1.05)`;
+  }
+
+  function apply() {
+    if (!enabled) return;
+    ro.disconnect();
+    defs.replaceChildren();
+    for (const el of document.querySelectorAll('.card')) { el._glassFilter = null; delete el.dataset.glassKey; build(el); ro.observe(el); }
+  }
+  return { apply, enabled };
+})();
+
+load();
+</script>
+</body>
+</html>
